@@ -6,7 +6,7 @@ branding:
   color: blue
 inputs:
   base:
-    description: Full trusted base commit SHA (must be fetched).
+    description: Full trusted base commit SHA (must be fetched). When merge is GitHub's pull_request merge commit (github.sha), use its first parent (git rev-parse MERGE^1); the event's base.sha is older when the base branch moved.
     required: true
   head:
     description: Full PR head commit SHA (must be fetched).

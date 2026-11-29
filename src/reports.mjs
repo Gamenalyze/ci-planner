@@ -133,6 +133,11 @@ function planView(report) {
     throw Error("Invalid plan decisions");
   const run = jobs.filter(([, job]) => job.run).length;
   const suggested = jobs.filter(([, job]) => job.candidate === "skip").length;
+  // A plan where no job has a confirmed input contract can never suggest a skip, whatever the
+  // change. Say so, so an all-"run" shadow report is not read as "nothing could be saved".
+  const contracts = report.inputContracts;
+  const noContracts =
+    Number.isInteger(contracts?.jobs) && contracts.jobs > 0 && contracts.complete === 0;
   return [
     "## CI Planner",
     "",
@@ -140,6 +145,12 @@ function planView(report) {
       ? "**Shadow mode: every job runs. Skip suggestions are not applied.**"
       : "**Enforce mode: owner-approved input contracts control job selection.**",
     "",
+    ...(noContracts
+      ? [
+          "No job has a complete owner input contract, so no skip can be suggested for any change. Run `ci-planner discover` for scope suggestions, then review and confirm each job's inputs in `.ci-planner.json` (see docs/configuration.md).",
+          "",
+        ]
+      : []),
     "Run: " +
       run +
       " · Skip: " +

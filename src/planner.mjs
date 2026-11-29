@@ -14,7 +14,7 @@ import { validRepository, SHA, ACTION_SHA, WORKFLOW } from "./validation.mjs";
 import { uniqueJSON } from "./json.mjs";
 import { githubRead } from "./audit.mjs";
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.5.2";
 const JOB = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const GLOBAL = [
   ".gitmodules",
@@ -715,6 +715,13 @@ export function buildPlan({
     identity,
     policySource: "base-commit",
     policyHash: digest(policy),
+    // How many discovered jobs have a confirmed owner input contract. Plan-wide reasons
+    // (shared or unmapped inputs) mask a job's own reason, so this is the only place a report
+    // can see that no skip is possible for ANY change. Descriptive: not part of planHash.
+    inputContracts: {
+      complete: [...graph.keys()].filter((key) => policy.jobs[key]?.inputsComplete === true).length,
+      jobs: graph.size,
+    },
     warnings: Object.keys(policy.jobs)
       .filter((key) => !graph.has(key))
       .map((job) => ({
@@ -752,6 +759,26 @@ export function buildPlan({
   };
 }
 
+// The refusal stays strict (the merge must combine exactly the caller's base and head), but it
+// says which side differs. The common case is benign and fixable by the caller: the base branch
+// moved between the PR event and GitHub building its merge ref, so the event's base.sha is older
+// than the merge's first parent. Pass the merge's first parent as the base in that case.
+function mergeMismatch(root, parents, baseSha, headSha) {
+  const prefix = "Merge commit does not combine the exact base and head";
+  if (parents.length !== 3) return prefix + " (it is not a two-parent merge)";
+  const [, mergeBase, mergeHead] = parents;
+  if (mergeHead !== headSha) return `${prefix}: its head parent ${mergeHead} is not the given head ${headSha}`;
+  let forward = false;
+  try {
+    git(root, ["merge-base", "--is-ancestor", baseSha, mergeBase]);
+    forward = true;
+  } catch {
+    /* not an ancestor, or not available: no hint */
+  }
+  return forward
+    ? `${prefix}: its base parent ${mergeBase} is newer than the given base ${baseSha} (the base branch moved after the event). When this merge is GitHub's pull_request merge commit (github.sha), pass its first parent as the base (git rev-parse ${parents[0]}^1).`
+    : `${prefix}: its base parent ${mergeBase} is not the given base ${baseSha}`;
+}
 /**
  * Read only Git objects, bind decisions to exact commits, and load policy from base.
  * When merge is supplied, its first/second parents must equal base/head. Selection
@@ -782,7 +809,7 @@ export function planRepository(options) {
       parents[1] !== baseSha ||
       parents[2] !== headSha
     )
-      throw Error("Merge commit does not combine the exact base and head");
+      throw Error(mergeMismatch(root, parents, baseSha, headSha));
     verifiedMerge = true;
   }
   const target = mergeSha ?? headSha;

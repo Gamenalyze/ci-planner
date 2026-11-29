@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2 — 2026-11-29
+
+- Pull request runs take the base from the checked-out merge commit's first parent when GitHub built the merge after the base branch moved. The generated workflow and the example do this, and the exact merge-parent check is unchanged, so a stale event base.sha no longer refuses an otherwise valid plan.
+- Explain merge refusals: the message names a wrong head parent, a wrong base parent, or a base branch that moved after the event, with the fix for GitHub's pull_request merge commit.
+- Report `inputContracts` (`{complete, jobs}`, not hashed) in the plan, and say in the Markdown report when no job has a complete owner input contract, which is why no skip can be suggested.
+
 ## 0.5.1 — 2026-11-03
 
 - Generate a stable shadow report for pull requests, pushes to main and manual dispatch. The output target is the report workflow itself, so an event-inapplicable existing workflow cannot break onboarding.

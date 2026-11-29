@@ -61,6 +61,15 @@ const plan = (extra = {}) =>
     ...extra,
   });
 
+test("Markdown explains why a plan with no confirmed input contracts suggests no skips", () => {
+  // Gamenalyze/backend's shadow plans ran all 22 jobs with "no owner input contract": correct,
+  // but the report read as "nothing could be saved". The note names the missing step.
+  const note = /No job has a complete owner input contract/;
+  for (const jobs of [{}, { [workflow + "#test"]: { inputsComplete: false, inputs: ["src/**"] } }])
+    assert.match(renderMarkdown(plan({ policy: { schemaVersion: 1, mode: "shadow", ignored: [], jobs } })), note);
+  assert.doesNotMatch(renderMarkdown(plan()), note);
+});
+
 test("Markdown distinguishes shadow suggestions from actual decisions and leaves the plan intact", () => {
   const report = plan();
   const before = structuredClone(report);
