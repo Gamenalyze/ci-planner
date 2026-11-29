@@ -54,6 +54,12 @@ export function proposeSetup(snapshot, { actionRef = "v" + VERSION } = {}) {
     "sha='" + SHA.source.replaceAll("(?:", "(") + "'",
     "valid() { [[ \"$1\" =~ $sha && ! \"$1\" =~ ^0+$ ]]; }",
     'base="$EVENT_BASE"',
+    // A pull_request run checks out GitHub's merge commit, whose first parent is the base it was
+    // built on; the event's base.sha is older when the base branch moved in between, and the
+    // planner refuses that pairing. Prefer the merge's own first parent.
+    'if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git rev-parse -q --verify HEAD^2 >/dev/null; then',
+    "  base=$(git rev-parse HEAD^1)",
+    "fi",
     'if ! valid "$base"; then',
     "  base=$(git rev-parse --verify HEAD^ 2>/dev/null || git rev-parse --verify HEAD)",
     "fi",

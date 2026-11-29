@@ -120,6 +120,40 @@ test("generated revision resolution handles manual and zero-before pushes withou
   }
 });
 
+test("generated revision resolution takes a PR's base from its merge commit when the base branch moved", (t) => {
+  // Gamenalyze/backend #1898, #1902: main moved between the PR event and GitHub building the
+  // merge ref, so the event's base.sha was older than the merge's first parent and the planner
+  // refused the pairing. The checked-out merge commit names the base it was actually built on.
+  const f = fixture(t, baseFiles());
+  const config = generated(initializeRepository({ root: f.root }));
+  const resolve = config.jobs.report.steps.find((step) => step.id === "revisions");
+  const eventBase = f.sha;
+  f.git("checkout", "-b", "feature");
+  f.write("README.md", "feature change");
+  f.commit();
+  f.write("README.md", "second feature change"); // so head^1 is not the event base
+  const head = f.commit();
+  f.git("checkout", "main");
+  f.write("CHANGELOG.md", "main moved");
+  const moved = f.commit();
+  f.git("merge", "--no-ff", "feature", "-m", "merge");
+  const output = path.join(f.root, "revision-output");
+  const run = (event) => {
+    const result = execute(resolve.run, f.root, {
+      GITHUB_EVENT_NAME: event, EVENT_BASE: eventBase, EVENT_HEAD: head, GITHUB_OUTPUT: output,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const values = outputs(output);
+    fs.unlinkSync(output);
+    return values;
+  };
+  assert.deepEqual(run("pull_request"), { base: moved, head });
+  assert.deepEqual(run("push"), { base: eventBase, head });
+  // A pull_request checkout that is not a merge (no HEAD^2) keeps the event base.
+  f.git("checkout", "--detach", head);
+  assert.deepEqual(run("pull_request"), { base: eventBase, head });
+});
+
 test("generated advisory verification rejects empty, wrong-shaped and non-shadow outputs", (t) => {
   const f = fixture(t);
   const config = generated(initializeRepository({ root: f.root }));

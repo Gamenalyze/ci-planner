@@ -60,7 +60,7 @@ ci-planner plan --base SHA --head SHA [--merge SHA] [--root DIR]
 
 Planning reads committed objects, not working tree content. Without merge it compares merge-base..head for shadow review. With merge it compares base..merge, including changes introduced when combining branches. Fetch all required commits before planning.
 
-The JSON plan has schema/engine versions, source identity, policy source/hash, plan hash, full-validation reasons, limitations and a job map. Keys use `.github/workflows/file.yml#job_id`. Each job has:
+The JSON plan has schema/engine versions, source identity, policy source/hash, plan hash, full-validation reasons, limitations, warnings, `inputContracts` and a job map. `inputContracts` (`{complete, jobs}`) counts graph jobs whose owner input contract is marked complete; it is descriptive, not hashed, and a complete job can still be opaque and never skipped. Keys use `.github/workflows/file.yml#job_id`. Each job has:
 
 | Field         | Meaning                                        |
 | ------------- | ---------------------------------------------- |

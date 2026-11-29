@@ -1,4 +1,4 @@
-# Guided setup and draft fix PRs — 0.5.1
+# Guided setup and draft fix PRs — 0.5.2
 
 These commands make adoption and supported repairs reviewable. They do not infer complete source dependencies, enable enforcement automatically, replace CI, or compile native apps on hosted runners.
 
@@ -17,7 +17,7 @@ The new workflow has continue-on-error enabled. It neither replaces existing che
 
 The Action targets the generated report workflow itself. Choosing the first existing workflow can fail when that workflow excludes the triggering event. The exported run map covers the report job; it is not a complete application-job contract. The repository audit still inspects the existing workflow inventory.
 
-PR runs use the event's base/head and tested merge. Push runs use before/head; manual runs, invalid before values and zero before values fall back to the checkout's first parent or HEAD for a root commit. A syntactically valid before object that was not fetched is left unchanged: planning can fail advisorially, and no history or skip authority is invented. Cancellation groups include event, PR/ref and commit, so a manual report cannot cancel a push report at the same commit.
+PR runs use the event's head and tested merge, and take the base from that merge's first parent: GitHub builds the merge ref on the base branch as it is at that moment, so when the branch moves after the event, the event's base is older and the planner would refuse the pairing. Push runs use before/head; manual runs, invalid before values and zero before values fall back to the checkout's first parent or HEAD for a root commit. A syntactically valid before object that was not fetched is left unchanged: planning can fail advisorially, and no history or skip authority is invented. Cancellation groups include event, PR/ref and commit, so a manual report cannot cancel a push report at the same commit.
 
 The metadata-only revision step executes Git reads, and the verification step uses Node built-ins. Neither installs dependencies nor executes repository scripts or native builds. Verification requires ready=true, mode=shadow, the report job present and true, and a nonempty boolean run map with every value true. Arrays, malformed/empty output and false/string values fail the step. The advisory job can still appear green after a failed step; inspect both the planner and verification step conclusions on PR and main runs. A successful job alone does not prove usable output.
 
