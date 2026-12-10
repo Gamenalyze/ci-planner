@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
@@ -146,7 +147,7 @@ test("CLI adds a reviewable workflow at current HEAD and refuses overwrites", ()
     }
     git(["add", "."]);
     git(["commit", "-m", "fixture"]);
-    const cli = new URL("../bin/ci-planner.mjs", import.meta.url).pathname;
+    const cli = fileURLToPath(new URL("../bin/ci-planner.mjs", import.meta.url));
     const out = execFileSync(
       process.execPath,
       [cli, "audit-repo", "--root", root, "--add-checks"],

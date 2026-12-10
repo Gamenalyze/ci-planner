@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -245,7 +246,7 @@ test("offline CLI needs no dependencies or gh; malformed options fail and import
   try {
     const file = path.join(dir, "snapshot.json");
     fs.writeFileSync(file, JSON.stringify(snapshot(run([job(1, 0, 90)]))));
-    const cli = new URL("../src/audit.mjs", import.meta.url).pathname;
+    const cli = fileURLToPath(new URL("../src/audit.mjs", import.meta.url));
     const result = spawnSync(process.execPath, [cli, "--input", file], {
       encoding: "utf8",
       env: { ...process.env, PATH: "" },
