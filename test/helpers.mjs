@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 /** Offline Git fixtures shared by setup, publishing and presentation tests. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-export const cli = new URL("../bin/ci-planner.mjs", import.meta.url).pathname;
+export const cli = fileURLToPath(new URL("../bin/ci-planner.mjs", import.meta.url));
 export const baseFiles = () => ({
   "package.json": JSON.stringify({
     scripts: { test: "vitest run", lint: "eslint src" },

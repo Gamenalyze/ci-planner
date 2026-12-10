@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -426,7 +427,7 @@ test("PR policy changes cannot enable skipping and CLI outputs are bound to veri
     assert.equal(plan.mode, "shadow");
     assert(Object.values(plan.jobs).every((job) => job.run));
     const output = path.join(root, "outputs");
-    const cli = new URL("../bin/ci-planner.mjs", import.meta.url).pathname;
+    const cli = fileURLToPath(new URL("../bin/ci-planner.mjs", import.meta.url));
     for (const callerEvent of ["push", "pull_request"]) {
       const result = spawnSync(
         process.execPath,
@@ -492,7 +493,7 @@ test("parallel PR plans keep distinct heads and hashes without shared mutable st
     git(["checkout", "-b", "second", baseSha]);
     write("README.md", "second PR");
     const second = commit();
-    const cli = new URL("../bin/ci-planner.mjs", import.meta.url).pathname;
+    const cli = fileURLToPath(new URL("../bin/ci-planner.mjs", import.meta.url));
     const outputs = await Promise.all(
       [first, second].map((head) =>
         promisify(execFile)(
