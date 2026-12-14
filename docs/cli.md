@@ -37,6 +37,39 @@ The audit reports totals, per-run observations, findings and limitations. `compl
 
 A cancellation can be useful. A repeated same-head success can have a different merge tree, environment or purpose. Neither establishes waste or reusable evidence.
 
+## Organization Actions spend
+
+Use `spend` to set a target using GitHub's enhanced billing data and track it over equal-length UTC windows. The command uses the authenticated `gh` CLI and requires access to the organization's billing usage report.
+
+```sh
+ci-planner spend --organization OWNER --from 2025-01-01 --to 2025-01-13 \
+  --compare-from 2025-01-14 --target-percent 50 --format markdown
+
+ci-planner spend --organization OWNER --from 2025-01-01 --to 2025-01-13 \
+  --compare-from 2025-01-14 --snapshot > billing-snapshot.json
+ci-planner spend --input billing-snapshot.json
+```
+
+Baseline dates are inclusive. The comparison starts after the baseline and takes the same number of days. Each window spans 1–93 days. `--target-percent` defaults to 50, with the maximum target rounded down to whole minutes.
+
+The report sums all Actions minute SKUs and shows gross and net USD by repository and SKU. The organization row represents usage GitHub did not assign to a repository. This report uses billing quantities. Use `audit` or `advise` to examine workflow job timing. Open and empty comparison windows have no target result. Closed UTC days can still receive delayed data. Compare equivalent workloads and inspect run evidence before attributing a reduction to a change.
+
+Snapshots keep the window definition, collection timestamp and relevant minute records for offline replay. Keep organization and repository billing data within your access controls.
+
+## Cancel superseded PR runs
+
+After inspecting Actions timing and the cause of overlapping runs, preview a per-PR cancellation rule for one committed source validation workflow.
+
+```sh
+ci-planner optimize-overlap --root /path/to/checkout --workflow .github/workflows/ci.yml
+ci-planner optimize-overlap --root /path/to/checkout --workflow .github/workflows/ci.yml \
+  --apply --expect PREVIEW_SHA256
+```
+
+Review the preview's proposed `content` and substitute its `previewSha256` for `PREVIEW_SHA256`. The digest binds the proposal to the exact commit and workflow. Apply requires a trusted local checkout with a clean index and worktree. The command edits one file locally. Review the resulting Git diff and use the repository's usual checks and PR process.
+
+The proposed rule groups runs by workflow, event and PR number. Push, schedule and dispatch runs use separate per-run groups. Jobs and trigger definitions stay the same. GitHub applies concurrency as runs arrive. Late arrivals or manual reruns of older revisions can cancel a newer run for the same PR. Eligibility requires explicit read-only permissions and excludes existing concurrency, reusable jobs, restricted triggers and visible deployment or publish patterns. Review scripts, custom actions and downstream `workflow_run` consumers for side effects before applying.
+
 ## Plan
 
 ```text

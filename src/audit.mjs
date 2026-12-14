@@ -55,7 +55,7 @@ const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 // Only GET metadata endpoints. Never fetch logs, artifacts, code or secret values.
 /**
  * Read a GitHub metadata endpoint through an installed authenticated gh CLI.
- * Collection constructs only run/job GET endpoints. No token is read or printed here.
+ * Callers construct their allowed GET metadata endpoints. No token is read or printed here.
  * @param {string} endpoint GitHub REST endpoint path.
  * @returns {object} Decoded response.
  */

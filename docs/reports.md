@@ -8,6 +8,8 @@ JSON remains the default for existing commands:
 
     ci-planner audit-repo --root /path/to/repo --format markdown
     ci-planner audit --repository OWNER/REPO --workflow ci.yml --format markdown
+    ci-planner spend --organization OWNER --from 2025-01-01 --to 2025-01-13 --format markdown
+    ci-planner optimize-overlap --root /path/to/repo --workflow .github/workflows/ci.yml --format markdown
     ci-planner plan --root /path/to/repo --base BASE_SHA --head HEAD_SHA --format markdown
     ci-planner init --root /path/to/repo --format markdown
     ci-planner fix --root /path/to/repo --format markdown
@@ -17,7 +19,7 @@ Save a structured result and render it later:
     ci-planner audit-repo --root /path/to/repo > report.json
     ci-planner report --input report.json > report.md
 
-The report command defaults to Markdown and accepts structured plans, completeness audits, timing reports/snapshots, historical replays, setup previews and fix receipts. Historical replay summaries show PR-inventory completeness, attempt truncation, observation issue codes and limitations; incomplete or missing collection flags display a partial-collection warning. It accepts one regular input file up to 4 MiB and rejects duplicate JSON keys and unsupported report types. Larger audit snapshots can be replayed through audit --input, whose existing input limit is 32 MiB.
+The report command defaults to Markdown and accepts structured plans, completeness audits, timing reports/snapshots, historical replays, setup previews, fix receipts, spend reports and overlap proposals. Historical replay summaries show PR-inventory completeness, attempt truncation, observation issue codes and limitations; incomplete or missing collection flags display a partial-collection warning. It accepts one regular input file up to 4 MiB and rejects duplicate JSON keys and unsupported report types. Larger audit snapshots can be replayed through audit --input, whose existing input limit is 32 MiB.
 
 ## GitHub job summaries
 
@@ -40,6 +42,8 @@ An unavailable optional completeness audit adds an audit warning; it cannot chan
 - Plans show the actual run/skip decision beside the suggested decision and its reason. In shadow mode, every job runs even when the suggestion says skip.
 - Completeness audits show covered, conditional, unverified and missing invocations. Covered means static evidence of a blocking command, not a passing check, meaningful assertions or complete coverage.
 - Timing reports show observed worker-minutes and partial observations. Worker time sums concurrent jobs. It is not workflow elapsed time, billed usage or measured savings.
+- Spend reports show metered Actions minutes and gross and net charges from GitHub. Comparison results apply to the reported windows.
+- Overlap reports show the workflow identity and proposal digest. The complete proposed file is available in the local JSON result.
 - Setup and fix reports show proposed files/checks and work left for owner review. They distinguish previews, local writes and confirmed draft PR receipts.
 
 The renderer does not invent a savings percentage or convert raw runner time to a dollar estimate. No report grants permission to skip tests.

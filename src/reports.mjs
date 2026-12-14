@@ -5,6 +5,7 @@
  * @module reports
  */
 import { auditSnapshot } from "./audit.mjs";
+import { MAX_SPEND_RECORDS, summarizeSpend } from "./spend.mjs";
 
 const LIMIT = 50;
 const reasons = {
@@ -55,13 +56,13 @@ export function markdownCell(value) {
     .replace(/[&<>|\x60@\[\]*_\\]/g, (c) => entities[c]);
 }
 
-function table(columns, rows) {
+function table(columns, rows, cells = (row) => row) {
   return [
     "| " + columns.join(" | ") + " |",
     "| " + columns.map(() => "---").join(" | ") + " |",
     ...rows
       .slice(0, LIMIT)
-      .map((row) => "| " + row.map(markdownCell).join(" | ") + " |"),
+      .map((row) => "| " + cells(row).map(markdownCell).join(" | ") + " |"),
     ...(rows.length > LIMIT
       ? [
           "",
@@ -464,8 +465,66 @@ function evidenceView(report) {
   return "## Validation receipt\n\nSigned full-run evidence created. Keep signing keys outside PR execution.\n";
 }
 
+function spendView(report) {
+  const amount = (n) => typeof n === "number" && Number.isFinite(n)
+    ? n.toFixed(2) : "unavailable";
+  const period = (label, window) => [
+    label,
+    String(window.from) + " to " + String(window.to),
+    window.closedUtcDays === true ? "closed UTC days" : "includes an open UTC day",
+    window.totals?.minutes,
+    amount(window.totals?.grossUsd),
+    amount(window.totals?.netUsd),
+  ];
+  const breakdown = (title, entries, label) =>
+    table([title, "Minutes", "Gross USD", "Net USD"], list(entries, MAX_SPEND_RECORDS),
+      (row) => [row[label] ?? "Organization", row.minutes, amount(row.grossUsd), amount(row.netUsd)]);
+  return [
+    "## GitHub Actions spend",
+    "",
+    "Organization " + markdownCell(report.organization),
+    "",
+    table(["Window", "UTC dates", "Coverage", "Actions minutes", "Gross USD", "Net USD"],
+      [period("Baseline", report.baseline),
+        ...(report.comparison ? [period("Comparison", report.comparison)] : [])]),
+    "",
+    ...(report.target?.maximumMinutes == null ? [] : [
+      "Maximum for a " + markdownCell(report.target.reductionPercent) +
+        "% reduction is " + markdownCell(report.target.maximumMinutes) + " reported minutes.",
+      "",
+    ]),
+    ...(report.comparison ? [
+      report.target?.metOnReportedMinutes === true
+        ? "The reported minutes met the target for these windows."
+        : report.target?.metOnReportedMinutes === false
+          ? "The reported minutes exceeded the target for these windows."
+          : "The comparison cannot be evaluated from the reported usage yet.",
+      "",
+    ] : []),
+    "### Baseline by repository",
+    "",
+    breakdown("Repository", report.baseline.repositories, "repository"),
+    "",
+    "### Baseline by SKU",
+    "",
+    breakdown("SKU", report.baseline.skus, "sku"),
+    "",
+    ...(report.comparison ? [
+      "### Comparison by repository",
+      "",
+      breakdown("Repository", report.comparison.repositories, "repository"),
+      "",
+      "### Comparison by SKU",
+      "",
+      breakdown("SKU", report.comparison.skus, "sku"),
+      "",
+    ] : []),
+    ...list(report.limitations ?? []).map((limitation) => "- " + markdownCell(limitation)),
+  ].join("\n");
+}
+
 /**
- * Render a plan, completeness audit, timing audit/snapshot, setup or fix result.
+ * Render a plan, completeness audit, timing or spend audit/snapshot, setup or fix result.
  * Output stays below 96 KiB, far below GitHub's per-step summary limit.
  * @param {object} report Structured result; unknown properties are not rendered.
  * @returns {string} GitHub-flavored Markdown with no raw commands or active HTML.
@@ -475,6 +534,25 @@ export function renderMarkdown(report) {
     throw Error("Expected a supported CI Planner report");
   let content;
   if (report.jobs && report.identity) content = planView(report);
+  else if (report.mode === "overlap-optimization")
+    content = [
+      "## Cancel superseded pull request runs",
+      "",
+      report.status === "applied" ? "Applied to the local workflow." : "Preview of a local workflow change.",
+      "",
+      table(["Field", "Value"], [
+        ["Workflow", report.path],
+        ["Commit", report.ref],
+        ["Preview SHA-256", report.previewSha256],
+        ["Source SHA-256", report.workflowSha256],
+        ["Proposed SHA-256", report.proposalSha256],
+      ]),
+      "",
+      "Runs of this workflow for the same pull request share a concurrency group. Other events use a separate group for each run.",
+      "Review the complete proposed workflow in the JSON result.",
+    ].join("\n");
+  else if (report.mode === "actions-spend") content = spendView(report);
+  else if (report.mode === "actions-spend-snapshot") content = spendView(summarizeSpend(report));
   else if (
     [
       "read-only-repository-audit",

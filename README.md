@@ -71,6 +71,8 @@ node bin/ci-planner.mjs audit --input snapshot.json
 
 The collector reads run/job metadata using GET requests. It does not fetch logs, artifacts, source code or secret values. The audit sums observed worker time, which differs from elapsed workflow time and billed minutes. The report sums worker time by run conclusion and shows the cancelled share. Cancellation cause stays unknown until investigated; a superseded-push pattern may justify a 30–60 second debounce or cheap first gate. Savings and billing values remain null. Optional owner-supplied runner rates produce clearly labeled, coverage-aware cost estimates.
 
+Use `spend` to compare organization Actions billing across equal UTC windows, including gross and net charges. Use `optimize-overlap` to preview a local cancellation patch for an eligible source workflow after confirming that revisions for the same pull request overlap. See the [CLI reference](docs/cli.md#organization-actions-spend).
+
 ## Plan a PR
 
 Run the tool from its clone and point `--root` at a fetched source repository:

@@ -12,6 +12,8 @@
   },
   "exports": {
     "./audit": "./src/audit.mjs",
+    "./spend": "./src/spend.mjs",
+    "./optimization": "./src/optimization.mjs",
     "./planner": "./src/planner.mjs",
     "./repository-audit": "./src/repository-audit.mjs",
     "./check-proposals": "./src/check-proposals.mjs",

@@ -32,12 +32,19 @@ import {
 import { advisePerformance } from "../src/performance.mjs";
 import { collectSnapshot } from "../src/audit.mjs";
 import { attestValidation, verifyReuse } from "../src/reuse.mjs";
+import { spend, spendHelp } from "../src/spend.mjs";
+import { optimizeOverlap } from "../src/optimization.mjs";
+
+const overlapHelp =
+  "ci-planner optimize-overlap --workflow .github/workflows/NAME.yml [--root DIR] [--apply --expect SHA256]\n";
 
 const help =
   "CI Planner " +
   VERSION +
   "\n\n" +
   "ci-planner audit --help\n" +
+  "ci-planner spend --help\n" +
+  overlapHelp +
   "ci-planner history --repository OWNER/REPO --contract FILE [--root DIR] [--limit 5] [--fetch]\n" +
   "ci-planner affected --base SHA [--ref HEAD|SHA] [--root DIR] [--runner jest|vitest] [--github-output]\n" +
   "ci-planner audit-repo [--root DIR] [--ref HEAD|SHA] [--add-checks]\n" +
@@ -305,6 +312,20 @@ try {
     const result = await audit(args);
     if (args.length === 1 && args[0] === "--help") process.stdout.write(result);
     else await emit(uniqueJSON(result));
+  } else if (command === "spend") {
+    if (args.length === 1 && args[0] === "--help") process.stdout.write(spendHelp);
+    else await emit(await spend(args));
+  } else if (command === "optimize-overlap") {
+    if (args.length === 1 && args[0] === "--help") process.stdout.write(overlapHelp);
+    else {
+      const opts = parseOptions(args, ["--root", "--workflow", "--expect"], ["--apply"]);
+      await emit(optimizeOverlap({
+        root: opts["--root"] ?? ".",
+        workflow: opts["--workflow"],
+        apply: opts["--apply"] === true,
+        expect: opts["--expect"],
+      }));
+    }
   } else if (command === "report") {
     const opts = parseOptions(args, ["--input"]);
     if (!opts["--input"]) throw Error("Expected --input report.json");
