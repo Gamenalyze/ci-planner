@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Measure organization Actions minutes and charges from GitHub billing, with offline snapshots and same-length UTC comparisons.
+- Preview and explicitly apply one local concurrency rule for superseded pull request runs on eligible workflows.
+
 ## 0.5.2 — 2026-11-29
 
 - Pull request runs take the base from the checked-out merge commit's first parent when GitHub built the merge after the base branch moved. The generated workflow and the example do this, and the exact merge-parent check is unchanged, so a stale event base.sha no longer refuses an otherwise valid plan.
